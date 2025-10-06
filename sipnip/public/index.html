@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPNIP - Sistem Informasi Pencarian NIP</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Material Icons CDN -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5; /* Light gray background */
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.25rem; /* 20px */
+        }
+        .container {
+            background-color: #ffffff; /* Soft white */
+            border-radius: 1rem; /* 16px */
+            box-shadow: 0 1.25rem 3.75rem rgba(0,0,0,0.1); /* 0 20px 60px */
+            padding: 2.5rem; /* 40px */
+            max-width: 56rem; /* 900px */
+            width: 100%;
+        }
+        h1 {
+            color: #333333; /* Dark gray text */
+            margin-bottom: 0.625rem; /* 10px */
+            text-align: center;
+        }
+        .subtitle {
+            color: #666666; /* Medium gray text */
+            text-align: center;
+            margin-bottom: 1.875rem; /* 30px */
+            font-size: 0.875rem; /* 14px */
+        }
+        .server-status {
+            background-color: #e6f7ed; /* Light mint green */
+            border: 1px solid #b3e0c9;
+            color: #1f7a4a; /* Darker mint green */
+            padding: 0.625rem; /* 10px */
+            border-radius: 0.5rem; /* 8px */
+            text-align: center;
+            margin-bottom: 1.25rem; /* 20px */
+            font-weight: 600;
+        }
+        .server-status.offline {
+            background-color: #fbe9eb; /* Light red */
+            border-color: #f2b3b9;
+            color: #a32e3e; /* Darker red */
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem; /* 8px */
+            color: #555555; /* Medium gray */
+            font-weight: 600;
+        }
+        input, select {
+            width: 100%;
+            padding: 0.75rem 0.9375rem; /* 12px 15px */
+            border: 2px solid #e0e0e0; /* Light gray border */
+            border-radius: 0.5rem; /* 8px */
+            font-size: 1rem; /* 16px */
+            transition: border-color 0.3s ease-in-out;
+            background-color: #ffffff;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4DB6E7; /* Sky blue accent */
+        }
+        button {
+            width: 100%;
+            padding: 0.9375rem; /* 15px */
+            background-color: #4DB6E7; /* Sky blue accent */
+            color: white;
+            border: none;
+            border-radius: 0.5rem; /* 8px */
+            font-size: 1rem; /* 16px */
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0.3125rem 0.9375rem rgba(77, 182, 231, 0.4); /* 0 5px 15px */
+            background-color: #5ED4B8; /* Mint green on hover */
+        }
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .stop-btn {
+            background-color: #ef4444; /* Red */
+        }
+        .stop-btn:hover {
+            box-shadow: 0 0.3125rem 0.9375rem rgba(239, 68, 68, 0.4);
+            background-color: #dc2626; /* Darker red */
+        }
+        .loading-container, .results-container {
+            display: none;
+        }
+        .loading-container.show, .results-container.show {
+            display: block;
+        }
+        .spinner {
+            display: inline-block;
+            width: 1.25rem; /* 20px */
+            height: 1.25rem; /* 20px */
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin-right: 0.625rem; /* 10px */
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .toast {
+            position: fixed;
+            top: 1.25rem; /* 20px */
+            right: 1.25rem; /* 20px */
+            background-color: #5ED4B8; /* Mint green */
+            color: white;
+            padding: 0.9375rem 1.5625rem; /* 15px 25px */
+            border-radius: 0.5rem; /* 8px */
+            box-shadow: 0 0.3125rem 0.9375rem rgba(0,0,0,0.3);
+            display: none;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+        .toast.show {
+            display: block;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 9998;
+            animation: fadeIn 0.3s ease;
+        }
+        .modal-overlay.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal-content {
+            background: white;
+            border-radius: 1rem; /* 16px */
+            padding: 1.875rem; /* 30px */
+            max-width: 34.375rem; /* 550px */
+            width: 90%;
+            box-shadow: 0 1.25rem 3.75rem rgba(0,0,0,0.3);
+            animation: slideUp 0.3s ease;
+            position: relative;
+            z-index: 9999;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .card-style {
+            background-color: #ffffff;
+            border-radius: 0.75rem; /* 12px */
+            box-shadow: 0 0.25rem 0.625rem rgba(0,0,0,0.05); /* 0 4px 10px */
+            padding: 1.25rem; /* 20px */
+            margin-bottom: 1rem; /* 16px */
+            border: 1px solid #e0e0e0;
+        }
+        .card-style.success {
+            border-left: 4px solid #5ED4B8; /* Mint green */
+        }
+        .card-style.warning {
+            border-left: 4px solid #ffc107; /* Yellow */
+        }
+        .card-style.error {
+            border-left: 4px solid #ef4444; /* Red */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold mb-2">SIPNIP</h1>
+        <p class="subtitle">Sistem Informasi Pencarian NIP Modern</p>
+
+        <div class="server-status" id="serverStatus">
+            <span class="material-icons align-middle mr-2">sync</span> Memeriksa koneksi server...
+        </div>
+
+        <div class="input-group mb-6">
+            <label class="text-gray-700 text-sm font-semibold mb-2">Data Pribadi untuk Generate NIP (18 Digit):</label>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="text-xs text-gray-500 mb-1 block">Tanggal Lahir</label>
+                    <input type="date" id="birthDate">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500 mb-1 block">Tahun Angkat</label>
+                    <input type="number" id="yearAppointed" placeholder="2025" min="2000" max="2099">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500 mb-1 block">Jenis Kelamin</label>
+                    <select id="gender">
+                        <option value="">Pilih</option>
+                        <option value="1">Laki-laki</option>
+                        <option value="2">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="card-style success">
+                <div class="text-sm text-gray-600 mb-1">Preview NIP 18 Digit:</div>
+                <div id="generatedNIP" class="text-xl font-bold text-[#4DB6E7] font-mono tracking-wide break-all leading-tight">
+                    -
+                </div>
+                <div id="nipBreakdown" class="text-xs text-gray-500 mt-2 pt-2 border-t border-gray-200 leading-relaxed">
+                    <div class="mb-1"><strong>Format NIP 18 Digit:</strong></div>
+                    <div>YYYYMMDD (Tgl Lahir) + YYYY (Tahun Angkat) + 21 (PPPK) + G (Jenis Kelamin) + <span class="text-red-500 font-bold">XXX</span></div>
+                    <div class="mt-2 text-red-500 font-semibold">
+                        <span class="material-icons text-sm align-middle mr-1">warning</span> XXX = 3 digit terakhir (001-999) yang akan dicari secara otomatis
+                    </div>
+                </div>
+            </div>
+            <span class="text-red-500 text-sm mt-1 block" id="baseError"></span>
+        </div>
+
+        <div class="input-group mb-6">
+            <label for="targetEmail" class="text-gray-700 text-sm font-semibold mb-2">Email Anda untuk Verifikasi (Full Email):</label>
+            <input type="email" id="targetEmail" placeholder="Contoh: namaanda@email.com">
+            <span class="text-red-500 text-sm mt-1 block" id="emailError"></span>
+            <p class="text-xs text-gray-500 mt-1">*Wajib diisi untuk menyaring NIP berdasarkan email yang cocok.</p>
+        </div>
+
+        <div class="input-group mb-6">
+            <label class="text-gray-700 text-sm font-semibold mb-2">Range 3 Digit Terakhir (001-999):</label>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <input type="number" id="rangeStart" placeholder="001" min="1" max="999" value="1">
+                </div>
+                <div>
+                    <input type="number" id="rangeEnd" placeholder="150" min="1" max="999" value="150">
+                </div>
+            </div>
+            <span class="text-red-500 text-sm mt-1 block" id="rangeError"></span>
+            
+            <div class="card-style warning mt-4">
+                <div class="text-sm text-yellow-800 leading-relaxed">
+                    <span class="material-icons text-base align-middle mr-1">lightbulb</span> <strong>Tips Pencarian Efisien:</strong><br>
+                    • Cari <strong>bertahap</strong> untuk hasil lebih cepat<br>
+                    • NIP biasanya <strong>jarang di atas 200</strong><br>
+                    • Mulai dari <strong>001-150</strong> (±45 detik)<br>
+                    • Jika tidak ketemu, coba <strong>151-300</strong> (±45 detik)<br>
+                    • Hindari langsung <strong>1-999</strong> (±5 menit)
+                </div>
+            </div>
+            
+            <div class="mt-4 grid grid-cols-3 gap-2">
+                <button type="button" onclick="setRange(1, 150)" class="bg-[#5ED4B8] hover:bg-[#4DB6E7] text-white text-sm py-2 px-3 rounded-md transition-all duration-200">
+                    <span class="material-icons text-base align-middle mr-1">flash_on</span> 001-150
+                </button>
+                <button type="button" onclick="setRange(151, 300)" class="bg-[#4DB6E7] hover:bg-[#5ED4B8] text-white text-sm py-2 px-3 rounded-md transition-all duration-200">
+                    <span class="material-icons text-base align-middle mr-1">search</span> 151-300
+                </button>
+                <button type="button" onclick="setRange(301, 500)" class="bg-yellow-500 hover:bg-yellow-600 text-white text-sm py-2 px-3 rounded-md transition-all duration-200">
+                    <span class="material-icons text-base align-middle mr-1">bar_chart</span> 301-500
+                </button>
+            </div>
+        </div>
+
+        <button onclick="startSearch()" id="searchBtn" class="mb-2">
+            <span class="material-icons align-middle mr-2">search</span> Cari NIP Saya
+        </button>
+        <button class="stop-btn" onclick="stopSearch()" id="stopBtn" style="display:none;">
+            <span class="material-icons align-middle mr-2">stop</span> Hentikan Pencarian
+        </button>
+
+        <!-- Loading Container -->
+        <div class="loading-container mt-8 p-6 bg-gray-50 rounded-xl shadow-inner" id="loadingContainer">
+            <div class="text-center mb-5">
+                <div class="text-xl font-bold text-[#4DB6E7] mb-1">
+                    <span class="spinner bg-[#4DB6E7]"></span>
+                    Sedang Mencari NIP Anda...
+                </div>
+                <div class="text-sm text-gray-600">Mohon tunggu, sistem sedang memproses</div>
+            </div>
+
+            <div class="bg-[#4DB6E7] text-white p-4 rounded-lg text-center mb-5">
+                <div class="text-xs opacity-90 mb-1">ESTIMASI WAKTU</div>
+                <div class="text-3xl font-bold" id="timeEstimate">00:00</div>
+            </div>
+
+            <div class="mb-5">
+                <div class="flex justify-between mb-2 text-sm text-gray-700">
+                    <span>Progress: <strong id="currentProgress">0</strong> / <strong id="totalProgress">0</strong></span>
+                    <span><strong id="progressPercent">0%</strong></span>
+                </div>
+                <div class="w-full h-6 bg-gray-200 rounded-full overflow-hidden relative shadow-inner">
+                    <div class="h-full bg-gradient-to-r from-[#4DB6E7] to-[#5ED4B8] w-0 transition-all duration-300 flex items-center justify-center text-white text-xs font-bold" id="progressBarFill">0%</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 mb-5">
+                <div class="card-style text-center">
+                    <div class="text-xs text-gray-600 mb-1 uppercase">Sukses</div>
+                    <div class="text-2xl font-bold text-[#5ED4B8]" id="successCount">0</div>
+                </div>
+                <div class="card-style text-center">
+                    <div class="text-xs text-gray-600 mb-1 uppercase">Error</div>
+                    <div class="text-2xl font-bold text-red-500" id="errorCount">0</div>
+                </div>
+                <div class="card-style text-center">
+                    <div class="text-xs text-gray-600 mb-1 uppercase">Cocok</div>
+                    <div class="text-2xl font-bold text-[#4DB6E7]" id="matchedCount">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div class="results-container mt-8" id="resultsContainer">
+            <div class="bg-gradient-to-r from-[#5ED4B8] to-[#4DB6E7] text-white p-5 rounded-lg text-center mb-5">
+                <div class="text-2xl font-bold mb-2">
+                    <span class="material-icons align-middle mr-2">check_circle</span> NIP Ditemukan!
+                </div>
+                <div class="text-sm opacity-90">Berikut adalah NIP yang cocok dengan email Anda</div>
+            </div>
+            <div id="resultsContent"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Berhasil!</div>
+
+    <!-- Modal Konfirmasi Status -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <div class="text-center mb-5">
+                <div class="material-icons text-5xl text-yellow-500 mb-2">warning</div>
+                <div class="text-2xl font-bold text-gray-800 mb-2">Periksa Status MOLA BKN</div>
+                <div class="text-sm text-gray-600">Pastikan status Anda sudah sesuai sebelum mencari NIP</div>
+            </div>
+            
+            <div class="mb-6">
+                <div class="card-style success">
+                    <div class="text-base font-bold text-[#4DB6E7] mb-2">
+                        <span class="material-icons text-base align-middle mr-1">check_circle</span> Status yang HARUS Sudah Tercapai:
+                    </div>
+                    <div class="flex items-start mb-2 text-sm leading-relaxed">
+                        <span class="material-icons text-base mr-2 flex-shrink-0">done</span>
+                        <span><strong>"Proses Pembuatan SK Berhasil"</strong> di MOLA BKN</span>
+                    </div>
+                    <div class="flex items-start mb-2 text-sm leading-relaxed">
+                        <span class="material-icons text-base mr-2 flex-shrink-0">done</span>
+                        <span>SK PPPK sudah terbit</span>
+                    </div>
+                    <div class="flex items-start text-sm leading-relaxed">
+                        <span class="material-icons text-base mr-2 flex-shrink-0">done</span>
+                        <span>NIP sudah dibuat oleh sistem BKN</span>
+                    </div>
+                </div>
+
+                <div class="card-style warning">
+                    <div class="text-sm font-bold text-yellow-800 mb-2">
+                        <span class="material-icons text-base align-middle mr-1">hourglass_empty</span> Jika Status Anda Masih:
+                    </div>
+                    <div class="text-xs text-yellow-800 leading-relaxed">
+                        • "Menunggu TTD Pertek"<br>
+                        • "Verifikasi Berkas"<br>
+                        • "Proses Pembuatan SK"<br>
+                        • Atau status lainnya sebelum "Berhasil"<br>
+                        <br>
+                        <strong>→ NIP belum tersedia di sistem!</strong>
+                    </div>
+                </div>
+
+                <div class="card-style error">
+                    <div class="text-sm font-bold text-red-700 mb-2">
+                        <span class="material-icons text-base align-middle mr-1">cancel</span> Jangan Lanjutkan Jika:
+                    </div>
+                    <div class="text-xs text-red-700 leading-relaxed">
+                        • Status belum "Proses Pembuatan SK Berhasil"<br>
+                        • SK belum keluar<br>
+                        • Anda akan membuang waktu mencari NIP yang belum ada<br>
+                        <br>
+                        <strong>Cek dulu MOLA BKN Anda!</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button class="modal-btn stop-btn" onclick="closeModal()">
+                    <span class="material-icons align-middle mr-2">close</span> Belum, Cek Dulu
+                </button>
+                <button class="modal-btn bg-[#5ED4B8] hover:bg-[#4DB6E7]" onclick="confirmAndSearch()">
+                    <span class="material-icons align-middle mr-2">check</span> Ya, Sudah Siap
+                </button>
+            </div>
+
+            <div class="text-center mt-4 text-sm">
+                <a href="https://sscasn.bkn.go.id/" target="_blank" class="text-[#4DB6E7] hover:underline font-semibold">
+                    <span class="material-icons text-sm align-middle mr-1">open_in_new</span> Buka MOLA BKN
+                </a>
+            </div>
+
+            <div class="text-center mt-2 pt-2 border-t border-gray-200 text-sm text-gray-500">
+                <a href="https://github.com/muifaha/nipfinder" target="_blank" class="text-gray-500 hover:underline">
+                    <span class="material-icons text-sm align-middle mr-1">star</span> Source Code on GitHub
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vercel Analytics -->
+    <script>
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let isSearching = false;
+        let shouldStop = false;
+        let startTime = null;
+
+        window.addEventListener('load', checkServerStatus);
+
+        // Auto-generate NIP when inputs change
+        document.addEventListener('DOMContentLoaded', function() {
+            const birthDateInput = document.getElementById('birthDate');
+            const yearInput = document.getElementById('yearAppointed');
+            const genderInput = document.getElementById('gender');
+
+            if (birthDateInput && yearInput && genderInput) {
+                birthDateInput.addEventListener('change', generateNIPPreview);
+                yearInput.addEventListener('input', generateNIPPreview);
+                genderInput.addEventListener('change', generateNIPPreview);
+            }
+        });
+
+        function generateNIPPreview() {
+            const birthDate = document.getElementById('birthDate').value;
+            const yearAppointed = document.getElementById('yearAppointed').value;
+            const gender = document.getElementById('gender').value;
+            const generatedNIPEl = document.getElementById('generatedNIP');
+            const nipBreakdownEl = document.getElementById('nipBreakdown');
+
+            if (!birthDate || !yearAppointed || !gender) {
+                generatedNIPEl.textContent = '-';
+                nipBreakdownEl.innerHTML = `
+                    <div class="mb-1"><strong>Format NIP 18 Digit:</strong></div>
+                    <div>YYYYMMDD (Tgl Lahir) + YYYY (Tahun Angkat) + 21 (PPPK) + G (Jenis Kelamin) + <span class="text-red-500 font-bold">XXX</span></div>
+                    <div class="mt-2 text-red-500 font-semibold">
+                        <span class="material-icons text-sm align-middle mr-1">warning</span> XXX = 3 digit terakhir (001-999) yang akan dicari secara otomatis
+                    </div>
+                `;
+                return;
+            }
+
+            // Parse date from YYYY-MM-DD
+            const date = new Date(birthDate);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+
+            // Generate NIP with XXX
+            const birthPart = `${year}${month}${day}`;
+            const yearPart = yearAppointed;
+            const nip = `${birthPart}${yearPart}21${gender}XXX`;
+
+            // Display
+            generatedNIPEl.textContent = nip;
+            
+            // Breakdown with colors
+            const genderText = gender === '1' ? 'Laki-laki' : 'Perempuan';
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const monthName = monthNames[parseInt(month) - 1];
+            
+            nipBreakdownEl.innerHTML = `
+                <div class="mb-2"><strong>Penjelasan NIP Anda:</strong></div>
+                <div class="bg-gray-50 p-2 rounded-md mb-2">
+                    <span class="text-[#5ED4B8] font-bold">${birthPart}</span> 
+                    <span class="text-gray-600">→ Lahir: ${day} ${monthName} ${year}</span>
+                </div>
+                <div class="bg-gray-50 p-2 rounded-md mb-2">
+                    <span class="text-[#4DB6E7] font-bold">${yearPart}</span> 
+                    <span class="text-gray-600">→ Diangkat Tahun: ${yearPart}</span>
+                </div>
+                <div class="bg-gray-50 p-2 rounded-md mb-2">
+                    <span class="text-yellow-600 font-bold">21</span> 
+                    <span class="text-gray-600">→ Status: PPPK</span>
+                </div>
+                <div class="bg-gray-50 p-2 rounded-md mb-2">
+                    <span class="text-red-500 font-bold">${gender}</span> 
+                    <span class="text-gray-600">→ Jenis Kelamin: ${genderText}</span>
+                </div>
+                <div class="bg-red-50 p-2 rounded-md border-2 border-dashed border-red-300">
+                    <span class="text-red-500 font-bold">XXX</span> 
+                    <span class="text-red-500 font-semibold">→ 3 digit terakhir yang akan dicari (001-999)</span>
+                </div>
+            `;
+        }
+
+        function getBaseDigits() {
+            const birthDate = document.getElementById('birthDate').value;
+            const yearAppointed = document.getElementById('yearAppointed').value;
+            const gender = document.getElementById('gender').value;
+
+            if (!birthDate || !yearAppointed || !gender) {
+                return null;
+            }
+
+            // Parse date from YYYY-MM-DD
+            const date = new Date(birthDate);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+
+            return `${year}${month}${day}${yearAppointed}21${gender}`;
+        }
+
+        async function checkServerStatus() {
+            const statusEl = document.getElementById('serverStatus');
+            try {
+                // Use the new API path
+                const response = await fetch(`${API_BASE}/sipnip/api/proxy?username=123456789012345678&token=test&captcha=test`);
+                if (response.status === 400) { // Expected for invalid NIP in new backend
+                    statusEl.className = 'server-status';
+                    statusEl.innerHTML = '<span class="material-icons align-middle mr-2">check_circle</span> Server Online - Siap digunakan!';
+                } else {
+                    throw new Error('Unexpected server response');
+                }
+            } catch (error) {
+                statusEl.className = 'server-status offline';
+                statusEl.innerHTML = '<span class="material-icons align-middle mr-2">error</span> Server Offline - Ada masalah koneksi!';
+                console.error("Server status check failed:", error);
+            }
+        }
+
+        function validateInputs() {
+            let isValid = true;
+            
+            const birthDate = document.getElementById('birthDate').value;
+            const yearAppointed = document.getElementById('yearAppointed').value;
+            const gender = document.getElementById('gender').value;
+            const baseError = document.getElementById('baseError');
+            
+            if (!birthDate) {
+                baseError.textContent = 'Tanggal lahir wajib diisi!';
+                isValid = false;
+            } else if (!yearAppointed) {
+                baseError.textContent = 'Tahun pengangkatan wajib diisi!';
+                isValid = false;
+            } else if (!gender) {
+                baseError.textContent = 'Jenis kelamin wajib dipilih!';
+                isValid = false;
+            } else {
+                const year = parseInt(yearAppointed);
+                if (year < 2000 || year > 2099) {
+                    baseError.textContent = 'Tahun pengangkatan harus antara 2000-2099!';
+                    isValid = false;
+                } else {
+                    baseError.textContent = '';
+                }
+            }
+            
+            const targetEmail = document.getElementById('targetEmail').value.trim();
+            const emailError = document.getElementById('emailError');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!targetEmail) {
+                emailError.textContent = 'Email wajib diisi!';
+                isValid = false;
+            } else if (!emailRegex.test(targetEmail)) {
+                emailError.textContent = 'Format email tidak valid!';
+                isValid = false;
+            } else {
+                emailError.textContent = '';
+            }
+
+            const rangeStart = parseInt(document.getElementById('rangeStart').value);
+            const rangeEnd = parseInt(document.getElementById('rangeEnd').value);
+            const rangeError = document.getElementById('rangeError');
+
+            if (rangeStart < 1 || rangeStart > 999 || rangeEnd < 1 || rangeEnd > 999) {
+                rangeError.textContent = 'Range harus antara 1-999!';
+                isValid = false;
+            } else if (rangeStart > rangeEnd) {
+                rangeError.textContent = 'Angka awal harus lebih kecil dari angka akhir!';
+                isValid = false;
+            } else {
+                rangeError.textContent = '';
+            }
+
+            return isValid;
+        }
+
+        function isEmailMatch(userEmail, censoredEmail) {
+            if (!userEmail || !censoredEmail) return false;
+            
+            const full = userEmail.trim().toLowerCase();
+            const censored = censoredEmail.trim().toLowerCase();
+            const delimiter = '*****';
+
+            if (!censored.includes(delimiter)) {
+                return full === censored;
+            }
+            
+            const parts = censored.split(delimiter);
+            if (parts.length < 1) return false;
+            
+            const censoredPrefix = parts[0];
+            const requiredPrefix = censoredPrefix.substring(0, 3);
+            const userPrefix = full.substring(0, requiredPrefix.length);
+
+            return (userPrefix === requiredPrefix);
+        }
+
+        function updateTimer() {
+            if (!startTime) return;
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('timeEstimate').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        async function startSearch() {
+            if (!validateInputs()) return;
+            if (isSearching) return;
+
+            // Show modal confirmation first
+            showModal();
+        }
+
+        function showModal() {
+            document.getElementById('modalOverlay').classList.add('show');
+            document.body.style.overflow = 'hidden'; // Prevent scrolling
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+            document.body.style.overflow = ''; // Restore scrolling
+            showToast('⏳ Silakan cek status MOLA BKN terlebih dahulu');
+        }
+
+        async function confirmAndSearch() {
+            // Close modal
+            document.getElementById('modalOverlay').classList.remove('show');
+            document.body.style.overflow = '';
+
+            // Start actual search
+            isSearching = true;
+            shouldStop = false;
+            startTime = Date.now();
+
+            // Hide results, show loading
+            document.getElementById('resultsContainer').classList.remove('show');
+            document.getElementById('loadingContainer').classList.add('show');
+            document.getElementById('searchBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'block';
+
+            // Get inputs
+            const baseDigits = getBaseDigits();
+            if (!baseDigits) {
+                showToast('❌ Gagal generate NIP. Pastikan semua data sudah diisi!');
+                isSearching = false;
+                document.getElementById('searchBtn').style.display = 'block';
+                document.getElementById('stopBtn').style.display = 'none';
+                document.getElementById('loadingContainer').classList.remove('show');
+                return;
+            }
+            const targetEmail = document.getElementById('targetEmail').value.trim().toLowerCase();
+            const rangeStart = parseInt(document.getElementById('rangeStart').value);
+            const rangeEnd = parseInt(document.getElementById('rangeEnd').value);
+            const token = '$2b$10$.9ehUjHkAGEMeMLdUh3.teDmqNaU9o3QVt7xdFv9elaEGoek03cRu'; // This should ideally be fetched securely
+            const captcha = 'sL2c'; // This should ideally be dynamic
+
+            const total = rangeEnd - rangeStart + 1;
+            document.getElementById('totalProgress').textContent = total;
+
+            let processed = 0;
+            let success = 0;
+            let errors = 0;
+            let matched = 0;
+            const matchedResults = [];
+
+            // Start timer
+            const timerInterval = setInterval(updateTimer, 1000);
+
+            // Process each NIP
+            for (let i = rangeStart; i <= rangeEnd; i++) {
+                if (shouldStop) break;
+
+                const suffix = String(i).padStart(3, '0');
+                const username = baseDigits + suffix;
+
+                try {
+                    const proxyUrl = `${API_BASE}/sipnip/api/proxy?username=${username}&token=${encodeURIComponent(token)}&captcha=${captcha}`;
+                    const response = await fetch(proxyUrl);
+                    const result = await response.json();
+
+                    if (response.ok && result.success && result.data) {
+                        success++;
+                        
+                        if (result.data.status === true && result.data.data && result.data.data.email) {
+                            if (isEmailMatch(targetEmail, result.data.data.email)) {
+                                matched++;
+                                matchedResults.push({
+                                    nip: username,
+                                    email: result.data.data.email,
+                                    url: `https://asndigital.bkn.go.id/api/forget-password?username=${username}&token=${encodeURIComponent(token)}&captcha=${captcha}`
+                                });
+                            }
+                        }
+                    } else {
+                        errors++;
+                        console.error(`Error for NIP ${username}:`, result.error || 'Unknown error');
+                    }
+                } catch (error) {
+                    errors++;
+                    console.error(`Network error for NIP ${username}:`, error);
+                }
+
+                processed++;
+                updateProgress(processed, total, success, errors, matched);
+                
+                await new Promise(resolve => setTimeout(resolve, 300)); // Delay to prevent rate limiting
+            }
+
+            clearInterval(timerInterval);
+            isSearching = false;
+            document.getElementById('searchBtn').style.display = 'block';
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('loadingContainer').classList.remove('show');
+
+            // Show results
+            displayResults(matchedResults);
+        }
+
+        function updateProgress(current, total, success, errors, matched) {
+            const percent = Math.round((current / total) * 100);
+            
+            document.getElementById('currentProgress').textContent = current;
+            document.getElementById('progressPercent').textContent = percent + '%';
+            document.getElementById('progressBarFill').style.width = percent + '%';
+            document.getElementById('progressBarFill').textContent = percent + '%';
+            document.getElementById('successCount').textContent = success;
+            document.getElementById('errorCount').textContent = errors;
+            document.getElementById('matchedCount').textContent = matched;
+        }
+
+        function displayResults(results) {
+            const container = document.getElementById('resultsContainer');
+            const content = document.getElementById('resultsContent');
+            
+            content.innerHTML = '';
+
+            if (results.length === 0) {
+                content.innerHTML = `
+                    <div class="card-style error text-center p-5">
+                        <div class="text-xl font-bold text-red-700 mb-2">
+                            <span class="material-icons align-middle mr-2">cancel</span> Tidak Ada NIP yang Cocok
+                        </div>
+                        <div class="text-sm text-red-700 leading-relaxed">
+                            Tidak ditemukan NIP yang cocok dengan email Anda.<br><br>
+                            <strong>Saran:</strong><br>
+                            1. Pastikan email yang dimasukkan sudah benar<br>
+                            2. Coba perluas range pencarian (1-999)<br>
+                            3. Periksa kembali 15 digit angka dasar
+                        </div>
+                    </div>
+                `;
+            } else {
+                results.forEach(result => {
+                    const card = document.createElement('div');
+                    card.className = 'card-style success';
+                    card.innerHTML = `
+                        <div class="text-lg font-bold text-[#4DB6E7] mb-2">NIP: ${result.nip}</div>
+                        <div class="text-base text-gray-700 mb-3">
+                            <span class="material-icons text-base align-middle mr-1">email</span> Email: ${result.email}
+                        </div>
+                        <div class="text-xs text-gray-500 break-all mb-3">${result.url}</div>
+                        <div class="flex gap-2">
+                            <button class="flex-1 bg-[#5ED4B8] hover:bg-[#4DB6E7] text-white text-sm py-2 px-3 rounded-md transition-all duration-200" onclick="window.open('${result.url}', '_blank')">
+                                <span class="material-icons text-base align-middle mr-1">link</span> Buka Link
+                            </button>
+                            <button class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 text-sm py-2 px-3 rounded-md transition-all duration-200" onclick="copyLink('${result.url}')">
+                                <span class="material-icons text-base align-middle mr-1">content_copy</span> Copy Link
+                            </button>
+                        </div>
+                    `;
+                    content.appendChild(card);
+                });
+
+                showToast(`✅ Ditemukan ${results.length} NIP yang cocok!`);
+            }
+
+            container.classList.add('show');
+        }
+
+        function stopSearch() {
+            shouldStop = true;
+            showToast('⏹️ Pencarian dihentikan');
+        }
+
+        function copyLink(link) {
+            navigator.clipboard.writeText(link).then(() => {
+                showToast('📋 Link berhasil disalin!');
+            }).catch(err => {
+                showToast('❌ Gagal menyalin link!');
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function setRange(start, end) {
+            document.getElementById('rangeStart').value = start;
+            document.getElementById('rangeEnd').value = end;
+            
+            // Clear any existing range errors
+            document.getElementById('rangeError').textContent = '';
+            
+            // Show toast with estimated time
+            const total = end - start + 1;
+            const estimatedSeconds = Math.ceil(total * 0.3);
+            const estimatedMinutes = Math.floor(estimatedSeconds / 60);
+            const remainingSeconds = estimatedSeconds % 60;
+            
+            let timeText = '';
+            if (estimatedMinutes > 0) {
+                timeText = `${estimatedMinutes} menit ${remainingSeconds} detik`;
+            } else {
+                timeText = `${estimatedSeconds} detik`;
+            }
+            
+            showToast(`✅ Range ${start}-${end} dipilih (±${timeText})`);
+        }
+    </script>
+</body>
+</html>
